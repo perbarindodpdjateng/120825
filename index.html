@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Registrasi Ulang – Perbarindo Jateng</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;line-height:1.25;color:#222;background:#fff}
+.container{width:95%;max-width:720px;margin:.5rem auto;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.3);overflow:hidden}
+header{text-align:center;padding:1rem .8rem .6rem;font-size:1.2rem;font-weight:600;border-bottom:1px solid #10017d;}
+fieldset{border:1px solid #ddd;border-radius:5px;padding:.6rem .7rem;margin-bottom:.8rem}
+legend{padding:0 .3rem;font-weight:600;color:#0275d8;font-size:.95rem}
+label{display:flex;flex-direction:column;margin-bottom:.5rem;font-size:.88rem}
+input,select{width:100%;padding:.35rem .5rem;margin-top:.2rem;border:1px solid #bbb;border-radius:3px;font-size:.88rem}
+button{background:#0275d8;color:#fff;border:none;padding:.55rem 1.6rem;border-radius:3px;font-size:.9rem;cursor:pointer}
+button:hover{background:#025aa5}
+.notfound{color:red;font-weight:700;margin-top:1rem}
+#dataLama{font-size:.85rem;background:#f0f8ff;padding:.8rem;border-radius:5px;margin-bottom:1rem}
+#afterFound{display:none}
+.loading{display:none;color:#0275d8;font-weight:600;margin-top:.5rem}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>REGISTRASI ULANG PERBARINDO JATENG</header>
+
+  <!-- PENCARIAN -->
+  <fieldset>
+    <legend>Cari Data Berdasarkan Nama BPR/S</legend>
+    <label>Nama BPR/S
+      <input type="text" id="cariBPR" placeholder="Ketik nama BPR/S lalu tekan Enter" onkeypress="if(event.key==='Enter'){event.preventDefault();cariData();}">
+    </label>
+    <button type="button" onclick="cariData()">Cari Data</button>
+    <div id="loading" class="loading">⏳ Mencari data...</div>
+    <div id="notFound" class="notfound" style="display:none">
+      Belum melakukan INPUT DAFTAR, agar menuju <strong>OPERATOR 10</strong>.
+    </div>
+  </fieldset>
+
+  <!-- PREVIEW DATA LAMA (TEKS SEDERHANA) -->
+  <div id="dataLama"></div>
+
+  <!-- FORM HANYA OPERATOR -->
+  <div id="afterFound">
+    <form id="regForm" method="POST"
+          action="https://script.google.com/macros/s/AKfycbx3fWRVFB8I-AJLG7f0iGE1ZenU3vnfqMWySgqKKJd9kw4NWDYHg7Q_gFZSPwHmqeC8_w/exec">
+      <input type="hidden" name="rowIndex" id="rowIndex">
+      <input type="hidden" name="RegisUlang" value="DONE">
+
+      <fieldset>
+        <legend>Isi Operator</legend>
+        <label>Operator
+          <select name="Operator" required>
+            <option value="">Pilih Operator</option>
+            <option>01</option><option>02</option><option>03</option>
+            <option>04</option><option>05</option><option>06</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <div style="text-align:center;margin-top:1rem">
+        <button type="button" onclick="submitForm()">SUBMIT</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// GANTI URL INI dengan URL deployment GAS Anda untuk PENCARIAN
+const GAS_URL_GET = 'https://script.google.com/macros/s/AKfycbwKCiVhSo1EmnB0TMKUK7Pl7CASzVf3fo8TNEp-i8nQijmpvlYuouW74brlzoSp77Ct8Q/exec';
+
+async function cariData(){
+  const nama = document.getElementById('cariBPR').value.trim();
+  if(!nama){
+    alert('Isi nama BPR/S');
+    return;
+  }
+  
+  // Tampilkan loading
+  document.getElementById('loading').style.display='block';
+  document.getElementById('notFound').style.display='none';
+  document.getElementById('afterFound').style.display='none';
+  document.getElementById('dataLama').innerHTML='';
+  
+  try {
+    const res = await fetch(GAS_URL_GET+'?action=search&nama_bpr='+encodeURIComponent(nama));
+    const json = await res.json();
+    
+    // Sembunyikan loading
+    document.getElementById('loading').style.display='none';
+    
+    if(json.found){
+      // Tampilkan data lama secara sederhana
+      let dataHTML = '<strong>Data ditemukan:</strong><br>';
+      for(const [key, value] of Object.entries(json.data)){
+        dataHTML += `<b>${key}:</b> ${value}<br>`;
+      }
+      document.getElementById('dataLama').innerHTML = dataHTML;
+
+      // Simpan rowIndex
+      document.getElementById('rowIndex').value = json.row;
+
+      // Tampilkan form operator
+      document.getElementById('afterFound').style.display='block';
+      document.getElementById('notFound').style.display='none';
+    } else {
+      // Data tidak ditemukan
+      document.getElementById('notFound').style.display='block';
+      document.getElementById('afterFound').style.display='none';
+    }
+  } catch(error) {
+    document.getElementById('loading').style.display='none';
+    alert('Error: ' + error.message);
+  }
+}
+
+function submitForm(){
+  const ri = document.getElementById('rowIndex').value;
+  const operator = document.querySelector('select[name="Operator"]').value;
+  
+  if(!ri || isNaN(ri)){
+    alert('rowIndex kosong – ulangi pencarian!');
+    return;
+  }
+  
+  if(!operator){
+    alert('Pilih Operator terlebih dahulu!');
+    return;
+  }
+  
+  // Submit form
+  document.getElementById('regForm').submit();
+}
+</script>
+</body>
+</html>
